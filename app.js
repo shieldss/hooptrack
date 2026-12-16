@@ -1,6 +1,6 @@
 (() => {
     'use strict';
-    const VERSION = '2.2.0', STORAGE_KEY = 'hooptrack-v1';
+    const VERSION = '2.3.0', STORAGE_KEY = 'hooptrack-v1';
     // Adjust these values to reshape only the photo frame's top-left and bottom-right corners.
     const PHOTO_FRAME_CHAMFERS = { topLeft: 25, bottomRight: 44 };
     // Edit these values to control the score's font, size, weight, style, and decoration.
@@ -32,7 +32,13 @@
     function achievementList(g) { const t = totals(g), out = [], dd = [t.points, t.assists, t.rebounds, t.steals, t.blocks].filter(v => v >= 10).length; if (dd >= 3) out.push(['Triple-Double', 'purple', '🏆']); else if (dd >= 2) out.push(['Double-Double', 'gold', '★']); if (t.points >= 30) out.push(['30 Point Game', 'gold', '🔥']); else if (t.points >= 20) out.push(['20 Point Game', 'gold', '🔥']); if (t.threeMade >= 5) out.push(['5 Threes', 'green', '🎯']); if (t.blocks >= 5) out.push(['5 Blocks', 'green', '🧱']); if (t.steals >= 5) out.push(['5 Steals', 'green', '🖐']); if (t.assists >= 10) out.push(['10 Assists', 'green', '🎁']); if (t.rebounds >= 10) out.push(['10 Rebounds', 'green', '💪']); return out }
     function achievementBadges(g) { return achievementList(g).map(([n, c, i]) => `<span class="badge ${c}">${i} ${esc(n)}</span>`).join('') }
     function checkReward(g) { const now = achievementList(g).map(x => x[0]); g.achievements ||= {}; for (const name of now) { if (!g.achievements[name]) { g.achievements[name] = true; return name } } return null }
-    function showReward(name) { const g = activeGame(); if (!g) return; $('rewardTitle').textContent = name; $('rewardMessage').textContent = `${g.playerName} earned ${name}.`; $('rewardIcon').textContent = name === 'Triple-Double' ? '🏆' : name.includes('Point') ? '🔥' : '★'; $('rewardDialog').showModal(); vibrate([60, 40, 80]) }
+    let milestoneTimeout;
+    function showReward(name) {
+      clearTimeout(milestoneTimeout);
+      $('liveMilestone').textContent = '★ ' + name;
+      milestoneTimeout = setTimeout(() => { $('liveMilestone').textContent = '' }, 4500);
+      vibrate([60, 40, 80]);
+    }
     function vibrate(pattern = 18) { if (state.settings.haptics && navigator.vibrate) navigator.vibrate(pattern) }
     function applyTheme() { let t = state.settings.theme; if (t === 'system') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; document.documentElement.dataset.theme = t; $('themeSelect').value = state.settings.theme; document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#f4f7fb' : '#07111f' }
     function unique(field) { return [...new Set(state.games.map(g => g[field]).filter(Boolean))].sort((a, b) => a.localeCompare(b)) }
@@ -49,7 +55,84 @@
     function drawTrend(games, metric) { const c = $('trendCanvas'), ctx = c.getContext('2d'), dpr = devicePixelRatio || 1, w = c.clientWidth || 700, h = Math.min(320, Math.max(220, w * .42)); c.width = w * dpr; c.height = h * dpr; ctx.scale(dpr, dpr); ctx.clearRect(0, 0, w, h); const style = getComputedStyle(document.documentElement), border = style.getPropertyValue('--border'), muted = style.getPropertyValue('--muted'), accent = style.getPropertyValue('--accent2'); ctx.strokeStyle = border; ctx.fillStyle = muted; ctx.font = '12px system-ui'; for (let i = 0; i < 4; i++) { const y = 24 + i * (h - 60) / 3; ctx.beginPath(); ctx.moveTo(36, y); ctx.lineTo(w - 12, y); ctx.stroke() } if (!games.length) { ctx.fillText('No games to chart', 40, h / 2); return } const vals = games.map(g => metric === 'fgPct' ? totals(g).fgPct : totals(g)[metric]), max = Math.max(1, ...vals); ctx.strokeStyle = accent; ctx.lineWidth = 3; ctx.beginPath(); vals.forEach((v, i) => { const x = 40 + (w - 60) * (vals.length === 1 ? .5 : i / (vals.length - 1)), y = 24 + (h - 60) * (1 - v / max); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); ctx.fillStyle = accent; ctx.fillRect(x - 3, y - 3, 6, 6); ctx.fillStyle = muted; ctx.fillText(games[i].opponent.slice(0, 8), Math.max(2, x - 20), h - 12) }); ctx.stroke() }
     function periodOrder(g) { const keys = Object.keys(g.periods); return keys.sort((a, b) => { const n = x => x.startsWith('Q') ? +x.slice(1) : 4 + (+x.slice(2) || 1); return n(a) - n(b) }) }
     function ensurePeriod(g, p) { g.periods[p] ??= basePeriod() }
-    function renderGame() { const g = activeGame(); if (!g) return; const t = totals(g); setImage($('gamePlayerPhoto'), g.playerPhoto || state.playerPhoto); $('gameMeta').textContent = `${fmtDate(g.date)} • ${g.seasonName} • ${g.leagueName}`; $('gameOpponent').textContent = `vs ${g.opponent}`; $('gameSubmeta').textContent = `${g.playerName}${g.jerseyNumber ? ` • #${g.jerseyNumber}` : ''} • ${g.teamName}`; $('livePoints').textContent = t.points; $('periodBar').innerHTML = periodOrder(g).map(p => `<button class="period-btn ${p === g.activePeriod ? 'active' : ''}" data-period="${p}" type="button">${p}</button>`).join('') + (!g.endedAt ? '<button id="addOTBtn" class="period-btn" type="button">+ OT</button>' : ''); $('liveStats').innerHTML = statCard('PTS', t.points) + statCard('REB', t.rebounds) + statCard('AST', t.assists) + statCard('STL', t.steals) + statCard('BLK', t.blocks) + statCard('TO', t.turnovers) + statCard('PF', t.fouls); $('shootingLine').innerHTML = shootingCards(t); $('btnAssists').textContent = t.assists; $('btnRebounds').textContent = t.rebounds; $('btnSteals').textContent = t.steals; $('btnBlocks').textContent = t.blocks; $('btnTurnovers').textContent = t.turnovers; $('btnFouls').textContent = t.fouls; $('teamScoreInput').value = g.teamScore; $('opponentScoreInput').value = g.opponentScore; $('finalScoreSaved').textContent = 'Saved'; $('gameNotes').value = g.notes; $('gameNotes').disabled = !!g.endedAt; $('periodTableBody').innerHTML = periodOrder(g).map(k => { const p = g.periods[k], fg = p.twoMade + p.threeMade, fa = fg + p.twoMiss + p.threeMiss; return `<tr><td>${k}</td><td>${periodPoints(p)}</td><td>${fg}/${fa}</td><td>${p.threeMade}/${p.threeMade + p.threeMiss}</td><td>${p.ftMade}/${p.ftMade + p.ftMiss}</td><td>${p.assists}</td><td>${p.rebounds}</td><td>${p.steals}</td><td>${p.blocks}</td><td>${p.turnovers}</td><td>${p.fouls}</td></tr>` }).join(''); $('eventLog').innerHTML = g.events.slice().reverse().map(e => `<div class="event-item"><span class="event-period">${e.period}</span><span>${eventLabel(e.stat)}</span><button class="event-delete" data-delete-event="${e.id}" title="Delete event" aria-label="Delete event">⌫</button></div>`).join('') || '<div class="empty">No events yet.</div>'; $('undoBtn').disabled = !!g.endedAt || !g.events.length; $('endGameBtn').classList.toggle('hidden', !!g.endedAt); $('resumeGameBtn').classList.toggle('hidden', !g.endedAt); $('favoriteBtn').textContent = g.favorite ? '★ Favorited' : '☆ Favorite'; $$('[data-stat]').forEach(b => b.disabled = !!g.endedAt); $('togglePlayBtn').classList.toggle('hidden', !state.settings.playTime); $('playTime').textContent = timeText(playMilliseconds(g)); $('playStatus').textContent = !state.settings.playTime ? 'Playing-time tracking disabled' : g.isPlaying ? 'On court' : 'On bench'; $('togglePlayBtn').textContent = g.isPlaying ? 'ON BENCH' : 'IN GAME' }
+    const liveCountButtons = {
+      rebounds: 'btnRebounds', assists: 'btnAssists', steals: 'btnSteals',
+      blocks: 'btnBlocks', turnovers: 'btnTurnovers', fouls: 'btnFouls'
+    };
+    let renderedLiveGameId = null;
+    function setGameDetails(open, bringIntoView = false) {
+      const panel = $('liveGameDetails');
+      panel.hidden = !open;
+      ['toggleGameDetailsBtn', 'openGameDetails'].forEach(key => $(key).setAttribute('aria-expanded', String(open)));
+      $('toggleGameDetailsBtn').textContent = open ? 'Hide game details' : 'Game details';
+      $('openGameDetails').setAttribute('aria-label', open ? 'Hide game details' : 'Show game details');
+      if (open && bringIntoView) {
+        panel.scrollIntoView({ block: 'start' });
+        $('toggleGameDetailsBtn').focus({ preventScroll: true });
+      }
+    }
+    function renderLiveClock(g) {
+      $('livePlayTimeCard').classList.toggle('hidden', !state.settings.playTime);
+      $('playTime').textContent = timeText(playMilliseconds(g));
+      $('playStatus').textContent = g.endedAt ? 'Playing time' : g.isPlaying ? 'On court' : 'On bench';
+      $('togglePlayBtn').disabled = !!g.endedAt;
+      $('togglePlayBtn').textContent = g.isPlaying ? 'Bench player' : 'Put in game';
+    }
+    function renderGame() {
+      const g = activeGame(); if (!g) return;
+      const changedGame = renderedLiveGameId !== g.id;
+      if (changedGame) {
+        renderedLiveGameId = g.id;
+        setGameDetails(false);
+        clearTimeout(milestoneTimeout);
+        $('liveMilestone').textContent = '';
+      }
+      const t = totals(g), periods = periodOrder(g);
+      $('liveToolbarTitle').textContent = g.endedAt ? 'Completed game' : 'Live game';
+      $('liveGameState').classList.toggle('ended', !!g.endedAt);
+      $('liveGameStateText').textContent = g.endedAt ? 'Final' : 'Game in progress';
+      $('gameMeta').textContent = `${fmtDate(g.date)} • ${g.seasonName} • ${g.leagueName} • ${g.teamName}`;
+      $('gameOpponent').textContent = `vs. ${g.opponent}`;
+      $('gameSubmeta').textContent = `${g.playerName}${g.jerseyNumber ? ` • #${g.jerseyNumber}` : ''}`;
+      $('livePoints').textContent = t.points;
+      const periodBar = $('periodBar');
+      const periodSet = JSON.stringify([periods, !!g.endedAt]);
+      if (periodBar.dataset.periodSet !== periodSet) {
+        periodBar.dataset.periodSet = periodSet;
+        periodBar.innerHTML = periods.map(p => `<button class="period-btn" data-period="${esc(p)}" type="button">${esc(p)}</button>`).join('') + (!g.endedAt ? '<button id="addOTBtn" class="period-btn" type="button" aria-label="Add overtime period">+ OT</button>' : '');
+      }
+      periodBar.querySelectorAll('[data-period]').forEach(button => {
+        const selected = button.dataset.period === g.activePeriod;
+        button.classList.toggle('active', selected);
+        button.setAttribute('aria-pressed', String(selected));
+        button.disabled = !!g.endedAt;
+      });
+      $('shootingLine').innerHTML = shootingCards(t);
+      Object.entries(liveCountButtons).forEach(([stat, target]) => {
+        const count = $(target);
+        count.textContent = t[stat];
+        count.parentElement.setAttribute('aria-label', `${eventLabel(stat)}, ${t[stat]}. Add ${eventLabel(stat).toLowerCase()}`);
+      });
+      if (changedGame || $('finalScoreSaved').textContent !== 'Unsaved') {
+        $('teamScoreInput').value = g.teamScore;
+        $('opponentScoreInput').value = g.opponentScore;
+        $('finalScoreSaved').textContent = 'Saved';
+      }
+      $('gameNotes').value = g.notes;
+      $('gameNotes').disabled = !!g.endedAt;
+      $('periodTableBody').innerHTML = periods.map(k => { const p = g.periods[k], fg = p.twoMade + p.threeMade, fa = fg + p.twoMiss + p.threeMiss; return `<tr><td>${esc(k)}</td><td>${periodPoints(p)}</td><td>${fg}/${fa}</td><td>${p.threeMade}/${p.threeMade + p.threeMiss}</td><td>${p.ftMade}/${p.ftMade + p.ftMiss}</td><td>${p.assists}</td><td>${p.rebounds}</td><td>${p.steals}</td><td>${p.blocks}</td><td>${p.turnovers}</td><td>${p.fouls}</td></tr>` }).join('');
+      $('eventLog').innerHTML = g.events.slice().reverse().map(e => `<div class="event-item"><span class="event-period">${esc(e.period)}</span><span>${esc(eventLabel(e.stat))}</span><button class="event-delete" data-delete-event="${esc(e.id)}" title="Delete event" aria-label="Delete ${esc(e.period)} ${esc(eventLabel(e.stat))}"${g.endedAt ? ' disabled' : ''}>⌫</button></div>`).join('') || '<div class="empty">No events yet.</div>';
+      const lastEvent = g.events.at(-1);
+      const lastText = lastEvent ? `Last logged: ${lastEvent.period} ${eventLabel(lastEvent.stat).toLowerCase()}` : 'No events logged';
+      if ($('lastLiveEvent').textContent !== lastText) $('lastLiveEvent').textContent = lastText;
+      $('undoLabel').textContent = lastEvent ? `Undo ${lastEvent.period} ${eventLabel(lastEvent.stat).toLowerCase().replace(/^\+\d\s+/, '')}` : 'Undo last';
+      $('undoBtn').disabled = !!g.endedAt || !lastEvent;
+      $('endGameBtn').classList.toggle('hidden', !!g.endedAt);
+      $('resumeGameBtn').classList.toggle('hidden', !g.endedAt);
+      $('favoriteBtn').textContent = g.favorite ? '★ Favorited' : '☆ Favorite';
+      $$('[data-stat]').forEach(b => b.disabled = !!g.endedAt);
+      renderLiveClock(g);
+    }
     function eventLabel(s) { return ({ ftMade: '+1 Free throw', ftMiss: 'Missed free throw', twoMade: '+2 Field goal', twoMiss: 'Missed 2PT', threeMade: '+3 Three-pointer', threeMiss: 'Missed 3PT', assists: 'Assist', rebounds: 'Rebound', steals: 'Steal', blocks: 'Block', turnovers: 'Turnover', fouls: 'Personal foul' })[s] || s }
     function logStat(stat) { const g = activeGame(); if (!g || g.endedAt) return; ensurePeriod(g, g.activePeriod); g.periods[g.activePeriod][stat] = (g.periods[g.activePeriod][stat] || 0) + 1; g.events.push({ id: id(), stat, period: g.activePeriod, at: Date.now() }); const reward = checkReward(g); save(); renderGame(); vibrate(); if (reward) showReward(reward) }
     function deleteEvent(eid) { const g = activeGame(); if (!g || g.endedAt) return; const i = g.events.findIndex(e => e.id === eid); if (i < 0) return; const e = g.events[i]; if (g.periods[e.period] && g.periods[e.period][e.stat] > 0) g.periods[e.period][e.stat]--; g.events.splice(i, 1); save(); renderGame(); vibrate([20, 30, 20]) }
@@ -65,8 +148,49 @@
     function updateCompareBtn() { const n = $$('[data-compare]:checked').length; $('compareBtn').disabled = n !== 2; $('compareBtn').textContent = n === 2 ? 'Compare 2 games' : 'Compare selected' }
     function renderSettings() { $('settingsPlayer').value = state.playerName; $('settingsJersey').value = state.jerseyNumber; const preview = $('settingsPhotoPreview'); setImage(preview, state.playerPhoto); $('removeProfilePhotoBtn').classList.toggle('hidden', !state.playerPhoto); $('settingsSeason').value = state.seasonName; $('settingsLeague').value = state.leagueName; $('settingsTeam').value = state.teamName; $('themeSelect').value = state.settings.theme; $('hapticsToggle').checked = state.settings.haptics; $('wakeLockToggle').checked = state.settings.wakeLock; $('playTimeToggle').checked = state.settings.playTime }
     function startGame() { const player = state.playerName.trim(); if (!player) { alert('Set the player name in Settings first.'); return } const g = { id: id(), playerName: player, jerseyNumber: state.jerseyNumber, playerPhoto: state.playerPhoto, opponent: $('opponentInput').value.trim(), date: $('gameDateInput').value, seasonName: $('gameSeasonInput').value.trim() || 'Unassigned', leagueName: $('gameLeagueInput').value.trim() || 'Unassigned', teamName: $('gameTeamInput').value.trim() || 'Unassigned', notes: '', favorite: false, teamScore: '', opponentScore: '', periods: { Q1: basePeriod(), Q2: basePeriod(), Q3: basePeriod(), Q4: basePeriod() }, activePeriod: 'Q1', events: [], achievements: {}, createdAt: Date.now(), endedAt: null, playTimeMs: 0, isPlaying: false, playStartedAt: null }; state.games.push(g); state.activeGameId = g.id; save(); $('newGameDialog').close(); setView('game') }
-    function endGame() { const g = activeGame(); if (!g) return; saveFinalScore(); if (g.teamScore === '') g.teamScore = totals(g).points; if (g.isPlaying) { g.playTimeMs += Date.now() - g.playStartedAt; g.isPlaying = false; g.playStartedAt = null } g.endedAt = Date.now(); save(); releaseWake(); renderGame(); showSummary(g) }
-    function showSummary(g) { const t = totals(g), score = finalScoreText(g); $('summaryTitle').textContent = `vs ${g.opponent}`; $('summaryBadges').innerHTML = achievementBadges(g); $('summaryFinalScore').classList.toggle('hidden', !score); $('summaryFinalScore').innerHTML = score ? `<h3>Final score</h3><p class="score-result">${esc(score)}${resultText(g) ? ` • ${resultText(g)}` : ''}</p>` : ''; $('summaryStats').innerHTML = statCard('PTS', t.points) + statCard('REB', t.rebounds) + statCard('AST', t.assists) + statCard('STL', t.steals) + statCard('BLK', t.blocks) + statCard('MIN', f1(t.minutes)); $('summaryShooting').innerHTML = `<h3>Shooting</h3>${shootingCards(t)}`; $('summaryPeriods').innerHTML = `<table><thead><tr><th>Period</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th></tr></thead><tbody>${periodOrder(g).map(k => { const p = g.periods[k]; return `<tr><td>${k}</td><td>${periodPoints(p)}</td><td>${p.rebounds}</td><td>${p.assists}</td><td>${p.steals}</td><td>${p.blocks}</td></tr>` }).join('')}</tbody></table>`; $('summaryNotesWrap').classList.toggle('hidden', !g.notes.trim()); $('summaryNotes').textContent = g.notes; $('summaryResume').classList.toggle('hidden', !g.endedAt); $('summaryDialog').showModal() }
+    function endGame() {
+        const g = activeGame(); if (!g || g.endedAt) return;
+        g.teamScore = readScoreInput('teamScoreInput');
+        g.opponentScore = readScoreInput('opponentScoreInput');
+        if (g.isPlaying) { g.playTimeMs += Date.now() - g.playStartedAt; g.isPlaying = false; g.playStartedAt = null; }
+        g.endedAt = Date.now();
+        $('finalScoreSaved').textContent = 'Saved';
+        save(); releaseWake(); renderAll(); showSummary(g);
+    }
+    function renderSummary(g) {
+        const line = totals(g), result = resultText(g);
+        $('summaryResult').classList.toggle('hidden', !result);
+        $('summaryResult').textContent = result;
+        $('summaryResult').dataset.result = result.toLowerCase();
+        $('summaryFinalScore').classList.toggle('hidden', !result);
+        $('summaryFinalScore').textContent = result ? `${g.teamScore}–${g.opponentScore}` : '';
+        if (result) $('summaryFinalScore').setAttribute('aria-label', finalScoreText(g));
+        else $('summaryFinalScore').removeAttribute('aria-label');
+        $('summaryMissingScore').classList.toggle('hidden', !!result);
+        $('summaryOpponent').textContent = `vs. ${g.opponent || 'Opponent'}`;
+        $('summaryPlayer').textContent = g.playerName || 'Player';
+        $('summaryJersey').textContent = g.jerseyNumber || 'HT';
+        $('summaryPlayerMeta').textContent = [g.jerseyNumber ? `#${g.jerseyNumber}` : '', g.teamName === 'Unassigned' ? '' : g.teamName, fmtDate(g.date)].filter(Boolean).join(' · ');
+        setImage($('summaryPhoto'), g.playerPhoto || state.playerPhoto);
+        $('summaryStats').innerHTML = [['Points', line.points], ['Rebounds', line.rebounds], ['Assists', line.assists]].map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
+        $('summaryBadges').innerHTML = achievementBadges(g);
+        $('summaryExtraStats').innerHTML = statCard('STL', line.steals) + statCard('BLK', line.blocks) + statCard('TO', line.turnovers) + statCard('PF', line.fouls) + statCard('MIN', f1(line.minutes));
+        $('summaryShooting').innerHTML = `<h3>Shooting</h3>${shootingCards(line)}`;
+        $('summaryPeriods').innerHTML = `<table><caption>Period breakdown</caption><thead><tr><th scope="col">Period</th><th scope="col">PTS</th><th scope="col">FG</th><th scope="col">3PT</th><th scope="col">FT</th><th scope="col">REB</th><th scope="col">AST</th><th scope="col">STL</th><th scope="col">BLK</th><th scope="col">TO</th><th scope="col">PF</th></tr></thead><tbody>${periodOrder(g).map(k => { const p = g.periods[k], fg = p.twoMade + p.threeMade; return `<tr><th scope="row">${esc(k)}</th><td>${periodPoints(p)}</td><td>${fg}/${fg + p.twoMiss + p.threeMiss}</td><td>${p.threeMade}/${p.threeMade + p.threeMiss}</td><td>${p.ftMade}/${p.ftMade + p.ftMiss}</td><td>${p.rebounds}</td><td>${p.assists}</td><td>${p.steals}</td><td>${p.blocks}</td><td>${p.turnovers}</td><td>${p.fouls}</td></tr>`; }).join('')}</tbody></table>`;
+        $('summaryNotesWrap').classList.toggle('hidden', !g.notes.trim());
+        $('summaryNotes').textContent = g.notes;
+        $('summaryScoreAction').textContent = result ? 'Edit final score' : 'Add final score';
+        $('summaryTeamScore').value = g.teamScore;
+        $('summaryOpponentScore').value = g.opponentScore;
+        $('summaryResume').classList.toggle('hidden', !g.endedAt);
+    }
+    function showSummary(g) {
+        $('summaryBoxScore').open = false;
+        $('summaryScoreEditor').open = false;
+        $('summaryScoreStatus').textContent = '';
+        renderSummary(g);
+        if (!$('summaryDialog').open) $('summaryDialog').showModal();
+    }
     function shareText(g) { const t = totals(g), score = finalScoreText(g); return `HoopTrack — ${g.playerName}\nvs ${g.opponent} • ${fmtDate(g.date)}\n${g.seasonName} • ${g.leagueName} • ${g.teamName}${score ? `\nFinal: ${score}${resultText(g) ? ` • ${resultText(g)}` : ''}` : ''}\n\nPTS ${t.points} | REB ${t.rebounds} | AST ${t.assists} | STL ${t.steals} | BLK ${t.blocks} | TO ${t.turnovers} | PF ${t.fouls}\nFG ${t.fgMade}/${t.fgAtt} (${fp(t.fgPct)}) | 3PT ${t.threeMade}/${t.threeAtt} (${fp(t.threePct)}) | FT ${t.ftMade}/${t.ftAtt} (${fp(t.ftPct)})\n${achievementList(g).map(x => x[0]).join(' • ')}${g.notes ? `\n\nNotes:\n${g.notes}` : ''}` }
     async function shareGame(g) { const text = shareText(g); try { if (navigator.share) await navigator.share({ title: `HoopTrack vs ${g.opponent}`, text }); else { await navigator.clipboard.writeText(text); alert('Game summary copied.') } } catch { } }
     function loadImageSource(src) { return new Promise((resolve, reject) => { if (!src) return resolve(null); const img = new Image(); img.onload = () => resolve(img); img.onerror = reject; img.src = src }) }
@@ -240,9 +364,50 @@
         $$('.bottom-nav button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view))); $('goHistoryBtn').onclick = () => setView('history'); $('newGameBtn').onclick = () => { if (!state.playerName) { setView('settings'); $('settingsPlayer').focus(); return } $('opponentInput').value = ''; $('gameDateInput').value = new Date().toISOString().slice(0, 10); $('gameSeasonInput').value = state.seasonName; $('gameLeagueInput').value = state.leagueName; $('gameTeamInput').value = state.teamName; $('newGameDialog').showModal() }; $('cancelNewGame').onclick = () => $('newGameDialog').close(); $('newGameForm').addEventListener('submit', e => { e.preventDefault(); startGame() });
         document.addEventListener('click', e => { const button = e.target.closest('[data-create-graphic]'); if (button) openGraphic(state.games.find(game => game.id === button.dataset.createGraphic)); });
         $('closeGraphicBtn').onclick = () => $('graphicDialog').close(); $('closeGraphicFooterBtn').onclick = () => $('graphicDialog').close(); $('graphicTemplateSelect').onchange = e => { state.settings.graphicTemplate = e.target.value; save(); renderGraphic() }; ['graphicPrimaryColor', 'graphicSecondaryColor', 'graphicAccentColor'].forEach(id => $(id).oninput = () => { state.settings.graphicColors = graphicColors(); save(); renderGraphic() }); $('resetGraphicColorsBtn').onclick = () => { setGraphicColors(photoColors(graphicOriginalPhoto || graphicPhoto), true); renderGraphic() }; $('graphicPhotoInput').onchange = e => e.target.files[0] && useGraphicPhoto(e.target.files[0]); $('graphicRemoveBgBtn').onclick = removeGraphicBackground; ['graphicPhotoX', 'graphicPhotoY', 'graphicPhotoScale'].forEach(id => $(id).oninput = renderGraphic); $('resetGraphicPhotoBtn').onclick = resetGraphicPhoto; $('saveGraphicBtn').onclick = saveGraphic; $('shareGraphicBtn').onclick = shareGraphic;
-        $('gameView').addEventListener('click', e => { const s = e.target.closest('[data-stat]'); if (s) logStat(s.dataset.stat); const p = e.target.closest('[data-period]'); if (p) { const g = activeGame(); if (g && !g.endedAt) { g.activePeriod = p.dataset.period; save(); renderGame() } } const de = e.target.closest('[data-delete-event]'); if (de) deleteEvent(de.dataset.deleteEvent); if (e.target.id === 'addOTBtn') { const g = activeGame(), n = periodOrder(g).filter(x => x.startsWith('OT')).length + 1, pk = 'OT' + n; ensurePeriod(g, pk); g.activePeriod = pk; save(); renderGame() } });
+        $('backFromGameBtn').onclick = () => setView('home');
+        const toggleGameDetails = () => setGameDetails($('liveGameDetails').hidden, true);
+        $('toggleGameDetailsBtn').onclick = toggleGameDetails;
+        $('openGameDetails').onclick = () => {
+          const opening = $('liveGameDetails').hidden;
+          setGameDetails(opening, true);
+          if (!opening) $('openGameDetails').focus();
+        };
+        $('gameView').addEventListener('click', e => { const s = e.target.closest('[data-stat]'); if (s) logStat(s.dataset.stat); const p = e.target.closest('[data-period]'); if (p) { const g = activeGame(); if (g && !g.endedAt) { g.activePeriod = p.dataset.period; save(); renderGame() } } const de = e.target.closest('[data-delete-event]'); if (de) deleteEvent(de.dataset.deleteEvent); if (e.target.id === 'addOTBtn') { const g = activeGame(); if (!g || g.endedAt) return; const n = Math.max(0, ...periodOrder(g).filter(x => x.startsWith('OT')).map(x => Number(x.slice(2)) || 0)) + 1, pk = 'OT' + n; ensurePeriod(g, pk); g.activePeriod = pk; save(); renderGame(); $('addOTBtn').scrollIntoView({ block: 'nearest', inline: 'nearest' }); $('addOTBtn').focus({ preventScroll: true }) } });
         $('teamScoreInput').addEventListener('input', () => { $('finalScoreSaved').textContent = 'Unsaved' }); $('opponentScoreInput').addEventListener('input', () => { $('finalScoreSaved').textContent = 'Unsaved' }); $('saveFinalScoreBtn').onclick = saveFinalScore; $('gameNotes').addEventListener('input', e => { const g = activeGame(); if (g && !g.endedAt) { g.notes = e.target.value; save(); $('notesSaved').textContent = 'Saved' } }); $('undoBtn').onclick = () => { const g = activeGame(); if (g?.events.length) deleteEvent(g.events.at(-1).id) }; $('togglePlayBtn').onclick = togglePlaying; $('endGameBtn').onclick = endGame; $('resumeGameBtn').onclick = () => { const g = activeGame(); if (g) { g.endedAt = null; save(); renderGame(); requestWake() } }; $('favoriteBtn').onclick = () => { const g = activeGame(); if (g) { g.favorite = !g.favorite; save(); renderGame() } };
-        $('summaryDone').onclick = () => { $('summaryDialog').close(); setView('home') }; $('closeSummary').onclick = () => $('summaryDialog').close(); $('summaryResume').onclick = () => { const g = activeGame(); if (g) { g.endedAt = null; save(); $('summaryDialog').close(); renderGame(); requestWake() } }; $('summaryShare').onclick = () => { const g = activeGame(); if (g) shareGame(g) }; $('rewardClose').onclick = () => $('rewardDialog').close(); $('closeCompare').onclick = () => $('compareDialog').close();
+        let returnToRecap = null;
+        $('summaryDone').onclick = () => { $('summaryDialog').close(); setView('home'); };
+        $('closeSummary').onclick = () => $('summaryDialog').close();
+        $('summaryResume').onclick = () => {
+            const g = activeGame();
+            if (g) { g.endedAt = null; save(); $('summaryDialog').close(); renderGame(); requestWake(); }
+        };
+        $('summaryPhoto').addEventListener('error', () => $('summaryPhoto').classList.add('hidden'));
+        $('summaryShare').onclick = () => { const g = activeGame(); if (g) shareGame(g); };
+        $('summaryScoreForm').addEventListener('submit', event => {
+            event.preventDefault();
+            const g = activeGame(); if (!g?.endedAt) return;
+            g.teamScore = readScoreInput('summaryTeamScore');
+            g.opponentScore = readScoreInput('summaryOpponentScore');
+            save(); renderAll(); renderSummary(g);
+            $('summaryScoreEditor').open = false;
+            $('summaryScoreAction').focus();
+            $('summaryScoreStatus').textContent = hasFinalScore(g) ? 'Final score saved.' : 'Saved without a complete final score.';
+        });
+        $('summaryShareCard').onclick = async () => {
+            const g = activeGame(); if (!g?.endedAt) return;
+            returnToRecap = g.id;
+            $('summaryDialog').close();
+            await openGraphic(g);
+        };
+        $('graphicDialog').addEventListener('close', () => {
+            const g = activeGame();
+            if (g?.endedAt && g.id === returnToRecap) {
+                $('summaryDialog').showModal();
+                $('summaryShareCard').focus();
+            }
+            returnToRecap = null;
+        });
+        $('closeCompare').onclick = () => $('compareDialog').close();
         $('profileForm').addEventListener('submit', e => { e.preventDefault(); state.playerName = $('settingsPlayer').value.trim(); state.jerseyNumber = $('settingsJersey').value.trim(); state.seasonName = $('settingsSeason').value.trim(); state.leagueName = $('settingsLeague').value.trim(); state.teamName = $('settingsTeam').value.trim(); save(); renderAll(); alert('Profile saved.') });
         $('themeSelect').onchange = e => { state.settings.theme = e.target.value; save(); applyTheme() }; $('quickThemeBtn').onclick = () => { state.settings.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; save(); applyTheme() }; $('hapticsToggle').onchange = e => { state.settings.haptics = e.target.checked; save() }; $('wakeLockToggle').onchange = e => { state.settings.wakeLock = e.target.checked; save(); e.target.checked ? requestWake() : releaseWake() }; $('playTimeToggle').onchange = e => { state.settings.playTime = e.target.checked; save(); renderGame() }; $('backupBtn').onclick = backup; $('csvBtn').onclick = csv; $('restoreInput').onchange = e => e.target.files[0] && restore(e.target.files[0]);
         const filterMap = { dashboardSeasonFilter: 'dashboardSeason', dashboardLeagueFilter: 'dashboardLeague', seasonFilter: 'season', seasonLeagueFilter: 'seasonLeague', historySeasonFilter: 'historySeason', historyLeagueFilter: 'historyLeague', historySort: 'historySort' }; for (const [el, k] of Object.entries(filterMap)) $(el).onchange = e => { state.filters[k] = e.target.value; save(); renderAll() }; $('favoritesOnly').onchange = e => { state.filters.favoritesOnly = e.target.checked; save(); renderHistory() }; $('historySearch').oninput = e => { state.filters.historySearch = e.target.value; save(); renderHistory() }; $('trendMetric').onchange = () => renderHome(); $('compareBtn').onclick = compareSelected;
@@ -252,6 +417,6 @@
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && currentView === 'game') requestWake() }); matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => state.settings.theme === 'system' && applyTheme());
     }
     async function registerSW() { if ('serviceWorker' in navigator) try { await navigator.serviceWorker.register('./sw.js', { scope: './' }) } catch (e) { console.warn(e) } }
-    function init() { applyTheme(); bind(); renderAll(); setView(state.activeGameId ? 'game' : 'home'); timerHandle = setInterval(() => { if (currentView === 'game' && activeGame()?.isPlaying) renderGame() }, 1000); registerSW() }
+    function init() { applyTheme(); bind(); renderAll(); setView(state.activeGameId ? 'game' : 'home'); timerHandle = setInterval(() => { if (currentView === 'game' && activeGame()?.isPlaying) renderLiveClock(activeGame()) }, 1000); registerSW() }
     init();
 })();

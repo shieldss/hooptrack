@@ -1,0 +1,199 @@
+/* Courtside scorepad: the dark design has a readable light-mode counterpart. */
+#gameView.live-scorepad {
+    --live-bg: #0b1422;
+    --live-panel: #122033;
+    --live-button: #18273b;
+    --live-border: #30435b;
+    --live-ink: #f4f7fd;
+    --live-soft: #aebed0;
+    --live-hot: #ff9262;
+    --live-hot-ink: #221810;
+    --live-orange-text: #ff9d74;
+    --live-green: #b7efd7;
+    --live-made: #203b35;
+    --live-made-border: #436a5e;
+    max-width: 35rem;
+    margin: 0 auto;
+    color: var(--live-ink);
+    font-variant-numeric: tabular-nums;
+}
+:root[data-theme="light"] #gameView.live-scorepad {
+    --live-bg: #f4f7fb;
+    --live-panel: #fff;
+    --live-button: #eaf0f6;
+    --live-border: #b4c4d6;
+    --live-ink: #142235;
+    --live-soft: #466079;
+    --live-orange-text: #9b3f1d;
+    --live-green: #175943;
+    --live-made: #d8f1e6;
+    --live-made-border: #87b8a8;
+}
+#gameView button {
+    touch-action: manipulation;
+}
+#gameView button:focus-visible,
+#gameView summary:focus-visible {
+    outline: 2px solid var(--live-orange-text);
+    outline-offset: 2px;
+}
+#gameView button:disabled {
+    cursor: default;
+    opacity: .63;
+}
+#gameView .live-toolbar {
+    display: grid;
+    grid-template-columns: 44px 1fr 44px;
+    align-items: center;
+    text-align: center;
+    font-size: .76rem;
+    font-weight: 850;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+}
+#gameView .live-toolbar button {
+    background: transparent;
+    color: var(--live-soft);
+    border-radius: 11px;
+}
+#gameView .live-back { font-size: 1.75rem; line-height: 1; }
+#gameView #openGameDetails { font-size: 1.45rem; line-height: 1; }
+#gameView .live-match {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+    gap: 10px;
+    background: var(--live-panel);
+    border: 1px solid var(--live-border);
+    border-radius: 17px;
+    min-height: 77px;
+    padding: 8px 13px;
+}
+#gameView .live-game-state,
+#gameView .live-label,
+#gameView .live-player-points span {
+    font-size: .68rem;
+    font-weight: 840;
+    letter-spacing: .11em;
+    text-transform: uppercase;
+}
+#gameView .live-game-state { display: flex; align-items: center; gap: 6px; color: var(--live-green); }
+#gameView .live-game-state span:first-child { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+#gameView .live-game-state.ended { color: var(--live-soft); }
+#gameView #gameOpponent {
+    font-size: clamp(1rem, 5.5vw, 1.65rem);
+    line-height: 1.13;
+    letter-spacing: -.025em;
+    margin: 2px 0;
+    overflow-wrap: anywhere;
+}
+#gameView #gameSubmeta { font-size: .81rem; color: var(--live-soft); overflow-wrap: anywhere; }
+#gameView .live-player-points { display: grid; gap: 2px; text-align: right; color: var(--live-ink); }
+#gameView .live-player-points strong { line-height: .96; font-size: clamp(2.05rem, 10vw, 3.45rem); letter-spacing: -.05em; }
+#gameView .live-player-points span,
+#gameView .live-label { color: var(--live-soft); }
+#gameView .period-bar {
+    margin: 7px 0;
+    padding: 2px 3px 4px;
+    gap: 5px;
+}
+#gameView .period-btn {
+    flex: 1 0 43px;
+    min-width: 43px;
+    min-height: 44px;
+    padding: 2px 7px;
+    font-size: .85rem;
+    white-space: nowrap;
+    color: var(--live-ink);
+    background: var(--live-button);
+    border: 1px solid var(--live-border);
+    border-radius: 10px;
+}
+#gameView .period-btn.active { background: var(--live-hot); color: var(--live-hot-ink); border-color: var(--live-hot); opacity: 1; }
+#gameView .live-label { margin: 0 0 5px; }
+#gameView .live-label:not(:first-child) { margin-top: 10px; }
+#gameView .shot-grid,
+#gameView .count-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; margin: 0; }
+#gameView .score-btn,
+#gameView .count-btn {
+    min-height: 49px;
+    gap: 0;
+    padding: 4px 3px;
+    color: var(--live-ink);
+    background: var(--live-button);
+    border: 1px solid var(--live-border);
+    border-radius: 11px;
+}
+#gameView .score-btn.made {
+    background: var(--live-made);
+    border-color: var(--live-made-border);
+    color: var(--live-green);
+}
+#gameView .score-btn.miss { min-height: 44px; }
+#gameView .score-btn b { font-size: 1.21rem; line-height: 1; }
+#gameView .score-btn span { font-size: .68rem; white-space: nowrap; font-weight: 760; margin-top: 2px; text-transform: uppercase; }
+#gameView .count-btn { align-items: flex-start; padding-left: 11px; }
+#gameView .count-btn span { color: var(--live-soft); font-size: .67rem; font-weight: 760; letter-spacing: .08em; }
+#gameView .count-btn b { font-size: 1.2rem; line-height: 1.1; }
+#gameView :is(.score-btn, .count-btn, .live-undo):active:not(:disabled) { outline: 2px solid var(--live-orange-text); outline-offset: -2px; }
+#gameView .live-clock { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 5px; }
+#gameView .live-clock div { display: flex; align-items: center; flex-wrap: wrap; column-gap: 7px; line-height: 1; }
+#gameView .live-clock span { color: var(--live-soft); font-size: .73rem; }
+#gameView .live-clock button {
+    background: var(--live-button);
+    border: 1px solid var(--live-border);
+    color: var(--live-ink);
+    padding: 4px 9px;
+    font-size: .78rem;
+}
+#gameView .live-dock {
+    position: sticky;
+    bottom: calc(var(--live-nav-offset, 66px) + env(safe-area-inset-bottom, 0px));
+    z-index: 4;
+    margin-top: 7px;
+    padding: 4px 0 2px;
+    background: var(--live-bg);
+}
+#gameView .live-feedback {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    min-height: 17px;
+    margin: 0 0 4px;
+    font-size: .73rem;
+    color: var(--live-soft);
+}
+#gameView #liveMilestone { color: var(--live-green); font-weight: 760; text-align: end; }
+#gameView .live-undo {
+    width: 100%;
+    min-height: 44px;
+    padding: 4px 8px;
+    color: var(--live-ink);
+    background: var(--live-button);
+    border: 1px solid var(--live-border);
+    border-radius: 11px;
+}
+#gameView .live-footer { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+#gameView .live-footer button { padding: 4px 0; font-size: .82rem; }
+#gameView .live-footer .text-btn { color: var(--live-soft); }
+#gameView .live-footer .live-end { color: var(--live-orange-text); }
+#gameView .live-footer .primary { padding-inline: 11px; }
+#gameView .live-details { scroll-margin-top: 36px; }
+#gameView .live-details-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 12px; color: var(--live-soft); font-size: .8rem; }
+@media (max-width: 760px) {
+    .app-shell:has(#gameView.active) {
+        padding: max(4px, env(safe-area-inset-top, 0px)) 10px max(9px, env(safe-area-inset-bottom, 0px));
+    }
+    .app-shell:has(#gameView.active) > :is(.topbar, .bottom-nav) { display: none; }
+    #gameView.live-scorepad { --live-nav-offset: 0px; }
+}
+@media (max-height: 650px) and (max-width: 760px) {
+    #gameView .live-toolbar { margin-bottom: 1px; }
+    #gameView .live-match { min-height: 66px; padding-block: 3px; }
+    #gameView .period-bar { margin-block: 4px; }
+    #gameView .score-btn, #gameView .count-btn { min-height: 44px; }
+    #gameView .live-label:not(:first-child) { margin-top: 6px; }
+    #gameView .live-dock { margin-top: 4px; }
+}
