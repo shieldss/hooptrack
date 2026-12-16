@@ -743,6 +743,178 @@ dialog::backdrop {
     display: none !important
 }
 
+/* Postgame recap, independent of the live scorepad. */
+#summaryDialog {
+    max-width: 484px;
+    padding: 10px;
+    overscroll-behavior: contain;
+}
+#summaryDialog .recap {
+    gap: 14px;
+    padding: clamp(12px, 4vw, 20px);
+    background: #0b1422;
+    color: #f3f6fc;
+    border-color: #2b3d54;
+}
+#summaryDialog .recap p { margin: 0; }
+#summaryDialog .recap-heading {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+}
+#summaryDialog .recap-heading h2 {
+    grid-column: 2;
+    text-align: center;
+    font-size: .85rem;
+    text-transform: uppercase;
+    letter-spacing: .14em;
+}
+#summaryDialog .recap-heading button {
+    grid-column: 3;
+    background: #172438;
+    color: #d9e4f1;
+}
+#summaryDialog .recap-hero {
+    isolation: isolate;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #3c5972;
+    border-radius: 20px;
+    min-width: 0;
+    background: radial-gradient(ellipse at 100% 10%, #2b475e, #172a3d 64%);
+}
+#summaryDialog .recap-hero::before {
+    content: "";
+    z-index: -1;
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(140deg, transparent 0 48px, rgb(158 204 238 / .12) 49px 50px);
+}
+#summaryDialog .recap-art {
+    position: absolute;
+    z-index: -1;
+    top: 1rem;
+    right: 0;
+    width: 47%;
+    max-width: 178px;
+    aspect-ratio: 164 / 170;
+    color: #d8e5f4;
+}
+#summaryDialog .recap-art svg { display: block; width: 100%; height: 100%; }
+#summaryDialog .recap-art span {
+    position: absolute;
+    inset: 43% 18% auto;
+    text-align: center;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: clamp(1.6rem, 7vw, 2.8rem);
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+}
+#summaryDialog .recap-art img {
+    position: absolute;
+    inset: -1rem 0 0;
+    width: 100%;
+    height: calc(100% + 1rem);
+    object-fit: cover;
+    object-position: center 25%;
+    border-radius: 0 18px 0 18px;
+    background: #294257;
+}
+#summaryDialog .recap-game {
+    display: grid;
+    justify-items: start;
+    justify-content: start;
+    align-content: end;
+    gap: 6px;
+    min-height: 158px;
+    max-width: 67%;
+    padding: 14px 4px 14px clamp(12px, 4vw, 18px);
+    overflow-wrap: anywhere;
+}
+#summaryDialog .recap-result {
+    border-radius: 999px;
+    padding: 4px 10px;
+    background: #d5f0de;
+    color: #1d4936;
+    font-size: .76rem;
+    font-weight: 850;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+#summaryDialog .recap-result[data-result="loss"] { background: #f6dce0; color: #742e3a; }
+#summaryDialog .recap-result[data-result="tie"] { background: #dae3f0; color: #294058; }
+#summaryDialog .recap-score {
+    font-size: clamp(1.85rem, 9vw, 3.15rem);
+    font-weight: 900;
+    line-height: .98;
+    letter-spacing: -.06em;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 2px 7px #111d2e;
+}
+#summaryDialog .recap-missing {
+    max-width: 10ch;
+    font-size: clamp(1.25rem, 5.5vw, 1.75rem);
+    font-weight: 820;
+    line-height: 1.06;
+}
+#summaryDialog .recap-opponent { font-weight: 700; font-size: .87rem; color: #dce8f4; }
+#summaryDialog .recap-player {
+    display: grid;
+    gap: 4px;
+    padding: 13px clamp(12px, 4vw, 18px) 15px;
+    border-top: 1px solid #3b526a;
+    background: #122237;
+    overflow-wrap: anywhere;
+}
+#summaryDialog #summaryPlayer { font-size: clamp(1.18rem, 5vw, 1.6rem); font-weight: 850; letter-spacing: -.025em; }
+#summaryDialog #summaryPlayerMeta { color: #b7c8db; font-size: .8rem; font-weight: 700; }
+#summaryDialog .recap-statline {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    padding: 6px 0 12px;
+    border-bottom: 1px solid #2b3d54;
+}
+#summaryDialog .recap-statline > div { display: grid; text-align: center; gap: 3px; }
+#summaryDialog .recap-statline > div + div { border-left: 1px solid #2b3d54; }
+#summaryDialog .recap-statline dt { grid-row: 2; color: #bdcce0; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+#summaryDialog .recap-statline dd { grid-row: 1; margin: 0; font-size: clamp(1.55rem, 8vw, 2.4rem); line-height: 1.06; font-weight: 900; font-variant-numeric: tabular-nums; }
+#summaryDialog .recap-share-card { background: #ff8a55; color: #231713; min-height: 49px; font-size: 1rem; }
+#summaryDialog .recap-details { min-width: 0; background: #152436; border: 1px solid #2b3d54; border-radius: 13px; }
+#summaryDialog .recap-details > summary {
+    cursor: pointer;
+    display: list-item;
+    padding: 13px;
+    min-height: 44px;
+    font-weight: 750;
+}
+#summaryDialog .recap-details summary::marker { color: #aebfd2; }
+#summaryDialog .recap-details-body { display: grid; gap: 12px; padding: 0 12px 12px; min-width: 0; }
+#summaryDialog .recap-details-body .badge-row:empty { display: none; }
+#summaryDialog .recap-details-body :is(th, td) { border-color: #3c4d63; }
+#summaryDialog .recap-details-body caption { text-align: left; font-weight: 800; margin: 0 0 6px; }
+#summaryDialog .recap-details-body .summary-block { background: #111d2d; border: 1px solid #2b3d54; }
+#summaryDialog .recap-details-body .muted, #summaryDialog .recap-details-body .shooting-summary :is(span, em) { color: #b6c7db; }
+#summaryDialog .recap-details-body .shooting-summary { grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); }
+#summaryDialog .recap-details-body .shooting-summary > div, #summaryDialog .recap-extra-stats .stat-card { background: #16283d; border-color: #2b3d54; }
+#summaryDialog .recap-extra-stats { display: grid; gap: 5px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+#summaryDialog .recap-extra-stats .stat-card { min-width: 0; padding: 6px 3px; text-align: center; overflow-wrap: anywhere; }
+#summaryDialog .recap-extra-stats .stat-card span { color: #b6c7db; }
+#summaryDialog .recap-extra-stats .stat-card strong { font-size: .9rem; }
+#summaryDialog .recap-score-editor { background: transparent; border-color: transparent; }
+#summaryDialog .recap-score-editor[open] { border-color: #2b3d54; }
+#summaryDialog .recap-score-editor input { background: #16283d; border-color: #536b84; color: #f3f6fc; }
+#summaryDialog .recap-score-editor .secondary { background: #20354b; border-color: #536b84; color: #f3f6fc; }
+#summaryDialog .recap-score-editor label { display: grid; gap: 5px; font-weight: 650; font-size: .82rem; min-width: 0; }
+#summaryDialog .recap-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #2b3d54; }
+#summaryDialog .text-btn { color: #bacde2; padding: 6px 10px; }
+#summaryDialog #summaryDone { color: #ff9d75; }
+#summaryDialog .recap :focus-visible { outline: 2px solid #ffaf90; outline-offset: 2px; }
+#summaryDialog .recap-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#summaryDialog #summaryNotes { white-space: pre-wrap; overflow-wrap: anywhere; }
+
 .compare-table td:first-child {
     font-weight: 800
 }

@@ -1,4 +1,4 @@
-# HoopTrack v2.0
+# HoopTrack v2.3
 
 HoopTrack is a mobile-first, offline-capable basketball stat tracker for one player. This release is designed to deploy directly to GitHub Pages from a repository root.
 
@@ -6,6 +6,9 @@ HoopTrack is a mobile-first, offline-capable basketball stat tracker for one pla
 
 - Persistent player, season, league, and team defaults
 - Fast live game tracking by quarter plus unlimited overtime periods
+- One-screen scorepad with visible last action and contextual undo
+- Share-first postgame recap with a full box score on demand
+- Optional final score kept separate from individual player points
 - Made/missed free throws, 2-pointers, and 3-pointers
 - FG%, 2PT%, 3PT%, FT%, and eFG%
 - Assists, rebounds, steals, blocks, turnovers, and personal fouls
